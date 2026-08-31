@@ -1,5 +1,7 @@
 #include <iostream>
 
+#include <SemanticLog.h>
+
 #include "database/mariadb/MariaDBClient.h"
 #include "database/mariadb/MariaDBCommandSequence.h"
 #include "dbsetup.h"
@@ -33,17 +35,20 @@ int main(int argc, char *argv[]) {
             usersJson->push_back({{"user_id", row[0]},
                                   {"username", row[1]},
                                   {"password", row[2]}});
-            VLOG(0) << "Row Result 3: " << row[0] << " : " << row[1];
+            snode::semantic::appLog().debug() << "Row Result 3: " << row[0] << " : " << row[1];
 
           } else {
-            VLOG(0) << "Row Result 3: " << usersJson->dump();
+            auto log = snode::semantic::appLog();
+            if (log.enabled(logger::LogLevel::Trace)) {
+              log.trace() << "Row Result 3: " << usersJson->dump();
+            }
             res->send(usersJson->dump());
             delete usersJson;
           }
         },
         [&res](const std::string &errorString,
                unsigned int errorNumber) -> void {
-          VLOG(0) << "Error 3: " << errorString << " : " << errorNumber;
+          snode::semantic::appLog().error() << "Error 3: " << errorString << " : " << errorNumber;
           res->sendStatus(500);
         });
   });
@@ -66,12 +71,12 @@ int main(int argc, char *argv[]) {
         [found, &mariaDbClient, &res, &req,
          password](const MYSQL_ROW row) -> void {
           if (row != nullptr) {
-            VLOG(0) << "Row Result 3: " << row[0];
+            snode::semantic::appLog().debug() << "Row Result 3: " << row[0];
             *found = true;
           } else {
-            VLOG(0) << "Row Result 3: ";
+            snode::semantic::appLog().debug() << "Row Result 3: ";
             if (*found) {
-              VLOG(0) << "Username already in use";
+              snode::semantic::appLog().warn() << "Username already in use";
               res->sendStatus(401);
               delete found;
             } else {
@@ -80,11 +85,11 @@ int main(int argc, char *argv[]) {
                       Utils::GetFieldByName(req->body.data(), "username") +
                       "','" + std::to_string(password) + "');",
                   [&mariaDbClient, &res, &req](void) -> void {
-                    VLOG(0) << "********** OnQuery 1: ";
+                    snode::semantic::appLog().debug() << "********** OnQuery 1: ";
                     mariaDbClient.affectedRows(
                         [&res, &mariaDbClient,
                          &req](my_ulonglong affectedRows) -> void {
-                          VLOG(0)
+                          snode::semantic::appLog().debug()
                               << "********** AffectedRows 2: " << affectedRows;
                           std::string sessionCookie = Utils::Gen_random(16);
                           std::string *userId = new std::string();
@@ -97,9 +102,9 @@ int main(int argc, char *argv[]) {
                                userId](const MYSQL_ROW row) -> void {
                                 if (row != nullptr) {
                                   *userId = row[0];
-                                  VLOG(0) << "Row Result 3: " << *userId;
+                                  snode::semantic::appLog().debug() << "Row Result 3: " << *userId;
                                 } else {
-                                  VLOG(0) << "User ID: " << *userId;
+                                  snode::semantic::appLog().debug() << "User ID: " << *userId;
                                   mariaDbClient.exec(
                                       "INSERT INTO `sessions`(`session_id`, "
                                       "`userid`) VALUES ('" +
@@ -107,12 +112,12 @@ int main(int argc, char *argv[]) {
                                           "')",
                                       [&mariaDbClient, &res, sessionCookie,
                                        userId](void) -> void {
-                                        VLOG(0) << "********** OnQuery 1: ";
+                                        snode::semantic::appLog().debug() << "********** OnQuery 1: ";
                                         mariaDbClient.affectedRows(
                                             [&res, sessionCookie,
                                              userId](my_ulonglong affectedRows)
                                                 -> void {
-                                              VLOG(0) << "********** "
+                                              snode::semantic::appLog().debug() << "********** "
                                                          "AffectedRows 2: "
                                                       << affectedRows;
                                               res->cookie(
@@ -126,7 +131,7 @@ int main(int argc, char *argv[]) {
                                                 const std::string &errorString,
                                                 unsigned int errorNumber)
                                                 -> void {
-                                              VLOG(0) << "********** Error 2: "
+                                              snode::semantic::appLog().error() << "********** Error 2: "
                                                       << errorString << " : "
                                                       << errorNumber;
                                               res->sendStatus(500);
@@ -134,7 +139,7 @@ int main(int argc, char *argv[]) {
                                       },
                                       [&res](const std::string &errorString,
                                              unsigned int errorNumber) -> void {
-                                        VLOG(0) << "********** Error 1: "
+                                        snode::semantic::appLog().error() << "********** Error 1: "
                                                 << errorString << " : "
                                                 << errorNumber;
                                         res->sendStatus(500);
@@ -143,21 +148,21 @@ int main(int argc, char *argv[]) {
                               },
                               [&res](const std::string &errorString,
                                      unsigned int errorNumber) -> void {
-                                VLOG(0) << "Error 3: " << errorString << " : "
+                                snode::semantic::appLog().error() << "Error 3: " << errorString << " : "
                                         << errorNumber;
                                 res->sendStatus(500);
                               });
                         },
                         [&res](const std::string &errorString,
                                unsigned int errorNumber) -> void {
-                          VLOG(0) << "********** Error 2: " << errorString
+                          snode::semantic::appLog().error() << "********** Error 2: " << errorString
                                   << " : " << errorNumber;
                           res->sendStatus(500);
                         });
                   },
                   [&res](const std::string &errorString,
                          unsigned int errorNumber) -> void {
-                    VLOG(0) << "********** Error 1: " << errorString << " : "
+                    snode::semantic::appLog().error() << "********** Error 1: " << errorString << " : "
                             << errorNumber;
                     res->sendStatus(500);
                   });
@@ -166,7 +171,7 @@ int main(int argc, char *argv[]) {
           }
         },
         [](const std::string &errorString, unsigned int errorNumber) -> void {
-          VLOG(0) << "Error 3: " << errorString << " : " << errorNumber;
+          snode::semantic::appLog().error() << "Error 3: " << errorString << " : " << errorNumber;
         });
   });
 
@@ -187,22 +192,25 @@ int main(int argc, char *argv[]) {
          userId](const MYSQL_ROW row) -> void {
           if (row != nullptr) {
             usersJson->push_back({{"user_id", row[0]}, {"username", row[1]}});
-            VLOG(0) << "UserId: " << usersJson->dump();
+            auto log = snode::semantic::appLog();
+            if (log.enabled(logger::LogLevel::Trace)) {
+              log.trace() << "UserId: " << usersJson->dump();
+            }
             *userId = row[0];
-            VLOG(0) << "UserId: " << row[0];
+            snode::semantic::appLog().debug() << "UserId: " << row[0];
           } else {
             if (!usersJson->is_null()) {
-              VLOG(0) << "UserId: " << *userId;
+              snode::semantic::appLog().debug() << "UserId: " << *userId;
               mariaDbClient.exec(
                   "INSERT INTO `sessions`(`session_id`, `userid`) VALUES ('" +
                       sessionCookie + "','" + *userId + "')",
                   [&mariaDbClient, &res, sessionCookie, userId,
                    usersJson](void) -> void {
-                    VLOG(0) << "********** OnQuery 1: ";
+                    snode::semantic::appLog().debug() << "********** OnQuery 1: ";
                     mariaDbClient.affectedRows(
                         [&res, sessionCookie, userId,
                          usersJson](my_ulonglong affectedRows) -> void {
-                          VLOG(0)
+                          snode::semantic::appLog().debug()
                               << "********** AffectedRows 2: " << affectedRows;
                           res->cookie("sessionCookie", sessionCookie,
                                       {{"Max-Age", "3600"}});
@@ -212,26 +220,26 @@ int main(int argc, char *argv[]) {
                         },
                         [&res](const std::string &errorString,
                                unsigned int errorNumber) -> void {
-                          VLOG(0) << "********** Error 2: " << errorString
+                          snode::semantic::appLog().error() << "********** Error 2: " << errorString
                                   << " : " << errorNumber;
                           res->sendStatus(500);
                         });
                   },
                   [&res](const std::string &errorString,
                          unsigned int errorNumber) -> void {
-                    VLOG(0) << "********** Error 1: " << errorString << " : "
+                    snode::semantic::appLog().error() << "********** Error 1: " << errorString << " : "
                             << errorNumber;
                     res->sendStatus(500);
                   });
             } else {
-              VLOG(0) << "No valid User found";
+              snode::semantic::appLog().warn() << "No valid User found";
               res->sendStatus(401);
             }
           }
         },
         [&res](const std::string &errorString,
                unsigned int errorNumber) -> void {
-          VLOG(0) << "Error 3: " << errorString << " : " << errorNumber;
+          snode::semantic::appLog().error() << "Error 3: " << errorString << " : " << errorNumber;
           res->sendStatus(500);
         });
   });
@@ -244,7 +252,7 @@ int main(int argc, char *argv[]) {
         "subtopics.userid = users.user_id",
         [&res, subTopicsJson, &mariaDbClient](const MYSQL_ROW row) -> void {
           if (row != nullptr) {
-            VLOG(0) << "Username: " << row[4];
+            snode::semantic::appLog().debug() << "Username: " << row[4];
             std::string subtopic_id = row[0];
             std::string title = row[1];
             std::string created_at = row[2];
@@ -254,7 +262,10 @@ int main(int argc, char *argv[]) {
                                       {"created_at", created_at},
                                       {"userid", userId},
                                       {"username", row[4]}});
-            VLOG(0) << "userId: " << subTopicsJson->dump(4);
+            auto log = snode::semantic::appLog();
+            if (log.enabled(logger::LogLevel::Trace)) {
+              log.trace() << "userId: " << subTopicsJson->dump(4);
+            }
           } else {
             res->send(subTopicsJson->dump(4));
             delete subTopicsJson;
@@ -262,7 +273,7 @@ int main(int argc, char *argv[]) {
         },
         [&res](const std::string &errorString,
                unsigned int errorNumber) -> void {
-          VLOG(0) << "Error 3: " << errorString << " : " << errorNumber;
+          snode::semantic::appLog().error() << "Error 3: " << errorString << " : " << errorNumber;
           res->sendStatus(500);
         });
   });
@@ -278,10 +289,10 @@ int main(int argc, char *argv[]) {
               "';",
           [userId, &req, &res, &mariaDbClient](const MYSQL_ROW row) -> void {
             if (row != nullptr) {
-              VLOG(0) << "Row Result 3: " << row[0];
+              snode::semantic::appLog().debug() << "Row Result 3: " << row[0];
               *userId = row[0];
             } else {
-              VLOG(0) << "Row Result 3: " << *userId;
+              snode::semantic::appLog().debug() << "Row Result 3: " << *userId;
               std::cout << *userId << std::endl;
               req->body.push_back(0);
               std::cout << req->body.data() << std::endl;
@@ -293,31 +304,31 @@ int main(int argc, char *argv[]) {
                       Utils::GetFieldByName(req->body.data(), "title") + "','" +
                       *userId + "')",
                   [&mariaDbClient, &res, userId](void) -> void {
-                    VLOG(0) << "********** OnQuery 1: ";
+                    snode::semantic::appLog().debug() << "********** OnQuery 1: ";
                     mariaDbClient.affectedRows(
                         [&res, userId](my_ulonglong affectedRows) -> void {
-                          VLOG(0)
+                          snode::semantic::appLog().debug()
                               << "********** AffectedRows 2: " << affectedRows;
                           res->sendStatus(200);
                           delete userId;
                         },
                         [&res](const std::string &errorString,
                                unsigned int errorNumber) -> void {
-                          VLOG(0) << "********** Error 2: " << errorString
+                          snode::semantic::appLog().error() << "********** Error 2: " << errorString
                                   << " : " << errorNumber;
                           res->sendStatus(500);
                         });
                   },
                   [&res](const std::string &errorString,
                          unsigned int errorNumber) -> void {
-                    VLOG(0) << "********** Error 1: " << errorString << " : "
+                    snode::semantic::appLog().error() << "********** Error 1: " << errorString << " : "
                             << errorNumber;
                     res->sendStatus(500);
                   });
             }
           },
           [](const std::string &errorString, unsigned int errorNumber) -> void {
-            VLOG(0) << "Error 3: " << errorString << " : " << errorNumber;
+            snode::semantic::appLog().error() << "Error 3: " << errorString << " : " << errorNumber;
           });
     }
   });
@@ -340,16 +351,19 @@ int main(int argc, char *argv[]) {
                                         {"userid", row[4]},
                                         {"subtopicid", row[5]},
                                         {"username", row[6]}});
-                VLOG(0) << "Row Result 3: " << row[0] << " : " << row[1];
+                snode::semantic::appLog().debug() << "Row Result 3: " << row[0] << " : " << row[1];
               } else {
-                VLOG(0) << "Row Result 3: " << threadsJson->dump();
+                auto log = snode::semantic::appLog();
+                if (log.enabled(logger::LogLevel::Trace)) {
+                  log.trace() << "Row Result 3: " << threadsJson->dump();
+                }
                 res->send(threadsJson->dump());
                 delete threadsJson;
               }
             },
             [&res](const std::string &errorString,
                    unsigned int errorNumber) -> void {
-              VLOG(0) << "Error 3: " << errorString << " : " << errorNumber;
+              snode::semantic::appLog().error() << "Error 3: " << errorString << " : " << errorNumber;
               res->sendStatus(500);
             });
       });
@@ -368,10 +382,10 @@ int main(int argc, char *argv[]) {
               [userId, &req, &res,
                &mariaDbClient](const MYSQL_ROW row) -> void {
                 if (row != nullptr) {
-                  VLOG(0) << "Row Result 3: " << row[0];
+                  snode::semantic::appLog().debug() << "Row Result 3: " << row[0];
                   *userId = row[0];
                 } else {
-                  VLOG(0) << "Row Result 3: " << *userId;
+                  snode::semantic::appLog().debug() << "Row Result 3: " << *userId;
                   std::cout << *userId << std::endl;
                   req->body.push_back(0);
                   std::cout << req->body.data() << std::endl;
@@ -385,24 +399,24 @@ int main(int argc, char *argv[]) {
                           "','" + *userId + "','" + req->params["subtopicid"] +
                           "');",
                       [&mariaDbClient, &res, userId](void) -> void {
-                        VLOG(0) << "********** OnQuery 1: ";
+                        snode::semantic::appLog().debug() << "********** OnQuery 1: ";
                         mariaDbClient.affectedRows(
                             [&res, userId](my_ulonglong affectedRows) -> void {
-                              VLOG(0) << "********** AffectedRows 2: "
+                              snode::semantic::appLog().debug() << "********** AffectedRows 2: "
                                       << affectedRows;
                               res->sendStatus(200);
                               delete userId;
                             },
                             [&res](const std::string &errorString,
                                    unsigned int errorNumber) -> void {
-                              VLOG(0) << "********** Error 2: " << errorString
+                              snode::semantic::appLog().error() << "********** Error 2: " << errorString
                                       << " : " << errorNumber;
                               res->sendStatus(500);
                             });
                       },
                       [&res](const std::string &errorString,
                              unsigned int errorNumber) -> void {
-                        VLOG(0) << "********** Error 1: " << errorString
+                        snode::semantic::appLog().error() << "********** Error 1: " << errorString
                                 << " : " << errorNumber;
                         res->sendStatus(500);
                       });
@@ -410,7 +424,7 @@ int main(int argc, char *argv[]) {
               },
               [](const std::string &errorString,
                  unsigned int errorNumber) -> void {
-                VLOG(0) << "Error 3: " << errorString << " : " << errorNumber;
+                snode::semantic::appLog().error() << "Error 3: " << errorString << " : " << errorNumber;
               });
         }
       });
@@ -433,14 +447,17 @@ int main(int argc, char *argv[]) {
                                       {"threadid", row[4]},
                                       {"username", row[5]}});
               } else {
-                VLOG(0) << "Posts Json: " << postsJson->dump();
+                auto log = snode::semantic::appLog();
+                if (log.enabled(logger::LogLevel::Trace)) {
+                  log.trace() << "Posts Json: " << postsJson->dump();
+                }
                 res->send(postsJson->dump());
                 delete postsJson;
               }
             },
             [&res](const std::string &errorString,
                    unsigned int errorNumber) -> void {
-              VLOG(0) << "Error 3: " << errorString << " : " << errorNumber;
+              snode::semantic::appLog().error() << "Error 3: " << errorString << " : " << errorNumber;
               res->sendStatus(500);
             });
       });
@@ -459,10 +476,10 @@ int main(int argc, char *argv[]) {
               [userId, &req, &res,
                &mariaDbClient](const MYSQL_ROW row) -> void {
                 if (row != nullptr) {
-                  VLOG(0) << "Row Result 3: " << row[0];
+                  snode::semantic::appLog().debug() << "Row Result 3: " << row[0];
                   *userId = row[0];
                 } else {
-                  VLOG(0) << "Row Result 3: " << *userId;
+                  snode::semantic::appLog().debug() << "Row Result 3: " << *userId;
                   std::cout << *userId << std::endl;
                   req->body.push_back(0);
                   std::cout << req->body.data() << std::endl;
@@ -473,24 +490,24 @@ int main(int argc, char *argv[]) {
                           "','" + *userId + "','" + req->params["threadid"] +
                           "');",
                       [&mariaDbClient, &res, userId](void) -> void {
-                        VLOG(0) << "********** OnQuery 1: ";
+                        snode::semantic::appLog().debug() << "********** OnQuery 1: ";
                         mariaDbClient.affectedRows(
                             [&res, userId](my_ulonglong affectedRows) -> void {
-                              VLOG(0) << "********** AffectedRows 2: "
+                              snode::semantic::appLog().debug() << "********** AffectedRows 2: "
                                       << affectedRows;
                               res->sendStatus(200);
                               delete userId;
                             },
                             [&res](const std::string &errorString,
                                    unsigned int errorNumber) -> void {
-                              VLOG(0) << "********** Error 2: " << errorString
+                              snode::semantic::appLog().error() << "********** Error 2: " << errorString
                                       << " : " << errorNumber;
                               res->sendStatus(500);
                             });
                       },
                       [&res](const std::string &errorString,
                              unsigned int errorNumber) -> void {
-                        VLOG(0) << "********** Error 1: " << errorString
+                        snode::semantic::appLog().error() << "********** Error 1: " << errorString
                                 << " : " << errorNumber;
                         res->sendStatus(500);
                       });
@@ -498,7 +515,7 @@ int main(int argc, char *argv[]) {
               },
               [](const std::string &errorString,
                  unsigned int errorNumber) -> void {
-                VLOG(0) << "Error 3: " << errorString << " : " << errorNumber;
+                snode::semantic::appLog().error() << "Error 3: " << errorString << " : " << errorNumber;
               });
         }
       });
@@ -511,19 +528,19 @@ int main(int argc, char *argv[]) {
       mariaDbClient.exec(
           "DELETE FROM `sessions` WHERE session_id ='" + sessionCookie + "';",
           [&mariaDbClient, &res](void) -> void {
-            VLOG(0) << "********** OnQuery 0;";
+            snode::semantic::appLog().debug() << "********** OnQuery 0;";
             mariaDbClient.affectedRows(
                 [&res](my_ulonglong affectedRows) -> void {
-                  VLOG(0) << "********** AffectedRows 1: " << affectedRows;
+                  snode::semantic::appLog().debug() << "********** AffectedRows 1: " << affectedRows;
                   res->sendStatus(200);
                 },
                 [](const std::string &errorString,
                    unsigned int errorNumber) -> void {
-                  VLOG(0) << "Error 1: " << errorString << " : " << errorNumber;
+                  snode::semantic::appLog().error() << "Error 1: " << errorString << " : " << errorNumber;
                 });
           },
           [](const std::string &errorString, unsigned int errorNumber) -> void {
-            VLOG(0) << "********** Error 0: " << errorString << " : "
+            snode::semantic::appLog().error() << "********** Error 0: " << errorString << " : "
                     << errorNumber;
           });
     }
