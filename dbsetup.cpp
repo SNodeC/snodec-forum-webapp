@@ -1,5 +1,7 @@
 #include "dbsetup.h"
 
+#include <SemanticLog.h>
+
 DBSetup::DBSetup() {}
 
 database::mariadb::MariaDBClient DBSetup::InitDB() {
@@ -16,18 +18,18 @@ database::mariadb::MariaDBClient DBSetup::InitDB() {
       "CREATE TABLE IF NOT EXISTS `users` (user_id int(11) auto_increment, "
       "username varchar(255), password varchar(255), primary key(user_id));",
       [&mariaDbClient](void) -> void {
-        VLOG(0) << "**** OnQuery 0;";
+        snode::semantic::appLog().debug() << "**** OnQuery 0;";
         mariaDbClient.affectedRows(
             [](my_ulonglong affectedRows) -> void {
-              VLOG(0) << "**** AffectedRows 1: " << affectedRows;
+              snode::semantic::appLog().debug() << "**** AffectedRows 1: " << affectedRows;
             },
             [](const std::string &errorString,
                unsigned int errorNumber) -> void {
-              VLOG(0) << "Error 1: " << errorString << " : " << errorNumber;
+              snode::semantic::appLog().error() << "Error 1: " << errorString << " : " << errorNumber;
             });
       },
       [](const std::string &errorString, unsigned int errorNumber) -> void {
-        VLOG(0) << "**** Error 0: " << errorString << " : " << errorNumber;
+        snode::semantic::appLog().error() << "**** Error 0: " << errorString << " : " << errorNumber;
       });
 
   mariaDbClient.exec(
@@ -36,18 +38,18 @@ database::mariadb::MariaDBClient DBSetup::InitDB() {
       "current_timestamp, userid int(11), primary key(subtopic_id), foreign "
       "key(userid) references users(user_id));",
       [&mariaDbClient](void) -> void {
-        VLOG(0) << "**** OnQuery 0;";
+        snode::semantic::appLog().debug() << "**** OnQuery 0;";
         mariaDbClient.affectedRows(
             [](my_ulonglong affectedRows) -> void {
-              VLOG(0) << "**** AffectedRows 1: " << affectedRows;
+              snode::semantic::appLog().debug() << "**** AffectedRows 1: " << affectedRows;
             },
             [](const std::string &errorString,
                unsigned int errorNumber) -> void {
-              VLOG(0) << "Error 1: " << errorString << " : " << errorNumber;
+              snode::semantic::appLog().error() << "Error 1: " << errorString << " : " << errorNumber;
             });
       },
       [](const std::string &errorString, unsigned int errorNumber) -> void {
-        VLOG(0) << "**** Error 0: " << errorString << " : " << errorNumber;
+        snode::semantic::appLog().error() << "**** Error 0: " << errorString << " : " << errorNumber;
       });
 
   mariaDbClient.exec(
@@ -57,18 +59,18 @@ database::mariadb::MariaDBClient DBSetup::InitDB() {
       "key(thread_id), foreign key(userid) references users(user_id), foreign "
       "key(subtopicid) references subtopics(subtopic_id));",
       [&mariaDbClient](void) -> void {
-        VLOG(0) << "**** OnQuery 0;";
+        snode::semantic::appLog().debug() << "**** OnQuery 0;";
         mariaDbClient.affectedRows(
             [](my_ulonglong affectedRows) -> void {
-              VLOG(0) << "**** AffectedRows 1: " << affectedRows;
+              snode::semantic::appLog().debug() << "**** AffectedRows 1: " << affectedRows;
             },
             [](const std::string &errorString,
                unsigned int errorNumber) -> void {
-              VLOG(0) << "Error 1: " << errorString << " : " << errorNumber;
+              snode::semantic::appLog().error() << "Error 1: " << errorString << " : " << errorNumber;
             });
       },
       [](const std::string &errorString, unsigned int errorNumber) -> void {
-        VLOG(0) << "**** Error 0: " << errorString << " : " << errorNumber;
+        snode::semantic::appLog().error() << "**** Error 0: " << errorString << " : " << errorNumber;
       });
 
   mariaDbClient.exec(
@@ -78,18 +80,18 @@ database::mariadb::MariaDBClient DBSetup::InitDB() {
       "key(userid) references users(user_id), foreign key(threadid) references "
       "threads(thread_id));",
       [&mariaDbClient](void) -> void {
-        VLOG(0) << "**** OnQuery 0;";
+        snode::semantic::appLog().debug() << "**** OnQuery 0;";
         mariaDbClient.affectedRows(
             [](my_ulonglong affectedRows) -> void {
-              VLOG(0) << "**** AffectedRows 1: " << affectedRows;
+              snode::semantic::appLog().debug() << "**** AffectedRows 1: " << affectedRows;
             },
             [](const std::string &errorString,
                unsigned int errorNumber) -> void {
-              VLOG(0) << "Error 1: " << errorString << " : " << errorNumber;
+              snode::semantic::appLog().error() << "Error 1: " << errorString << " : " << errorNumber;
             });
       },
       [](const std::string &errorString, unsigned int errorNumber) -> void {
-        VLOG(0) << "**** Error 0: " << errorString << " : " << errorNumber;
+        snode::semantic::appLog().error() << "**** Error 0: " << errorString << " : " << errorNumber;
       });
 
   mariaDbClient.exec(
@@ -97,18 +99,18 @@ database::mariadb::MariaDBClient DBSetup::InitDB() {
       "int(11), created_at timestamp default current_timestamp, primary "
       "key(session_id), foreign key(userid) references users(user_id));",
       [&mariaDbClient](void) -> void {
-        VLOG(0) << "**** OnQuery 0;";
+        snode::semantic::appLog().debug() << "**** OnQuery 0;";
         mariaDbClient.affectedRows(
             [](my_ulonglong affectedRows) -> void {
-              VLOG(0) << "**** AffectedRows 1: " << affectedRows;
+              snode::semantic::appLog().debug() << "**** AffectedRows 1: " << affectedRows;
             },
             [](const std::string &errorString,
                unsigned int errorNumber) -> void {
-              VLOG(0) << "Error 1: " << errorString << " : " << errorNumber;
+              snode::semantic::appLog().error() << "Error 1: " << errorString << " : " << errorNumber;
             });
       },
       [](const std::string &errorString, unsigned int errorNumber) -> void {
-        VLOG(0) << "**** Error 0: " << errorString << " : " << errorNumber;
+        snode::semantic::appLog().error() << "**** Error 0: " << errorString << " : " << errorNumber;
       });
 
   return mariaDbClient;
